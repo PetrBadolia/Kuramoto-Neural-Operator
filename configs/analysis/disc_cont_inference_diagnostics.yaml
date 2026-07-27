@@ -1,0 +1,28 @@
+# Requires runs/final_evaluation/selected_runs.json from scripts/evaluate_final.py.
+data_root: ${RPB_DATA_ROOT}
+selection_manifest: runs/final_evaluation/selected_runs.json
+output_dir: runs/analysis/kno_disc_cont_inference_diagnostics
+
+tasks: [disc_translation, cont_translation]
+splits: [test, test_ood]
+devices: [cuda:0]
+
+n_samples: 0
+q0_repeats: 4
+base_seed: 42000
+batch_size: 8
+num_workers: 2
+trace_device: model
+
+plot:
+  dpi: 320
+
+sample_maps:
+  - task: disc_translation
+    splits: [test, test_ood]
+    error_quantile: 0.5
+    dloc_vmax: 1.15
+  - task: cont_translation
+    splits: [test, test_ood]
+    error_quantile: 0.5
+    dloc_vmax: 1.15

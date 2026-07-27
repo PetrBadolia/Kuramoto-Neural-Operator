@@ -1,0 +1,118 @@
+experiment:
+  exp_name: rpb_kno_ablations_allen_cahn
+  out_dir: runs/kno_ablations
+  device: auto
+  seeds: [0, 1, 2]
+
+rpb:
+  root: ${RPB_DATA_ROOT}
+  datasets: [allen_cahn]
+  batch_size: 8
+  num_workers: 2
+  persistent_workers: false
+  include_test: true
+  include_ood: false
+  pin_memory: true
+
+models:
+  in_channels: 1
+  out_channels: 1
+  size: 64
+  variants:
+    - tag: full
+      names: [kno_ablation]
+      kno_ablation_kwargs: &base
+        modes: 16
+        width: 64
+        n_layers: 4
+        n_osc: 16
+        osc_dim: 4
+        layer_steps: [2, 2, 2, 2]
+        micro_steps: 4
+        gamma_init: 0.05
+        canonical_size: [32, 32]
+        stimulus_ema_init: 0.9
+        backend: kuramoto
+        geometry: projected_retracted
+        use_local: true
+        use_stimulus: true
+        use_omega: false
+
+    - tag: no_local_coupling
+      names: [kno_ablation]
+      kno_ablation_kwargs:
+        <<: *base
+        use_local: false
+
+    - tag: no_stimulus
+      names: [kno_ablation]
+      kno_ablation_kwargs:
+        <<: *base
+        use_stimulus: false
+
+    - tag: no_oscillator
+      names: [kno_ablation]
+      kno_ablation_kwargs:
+        <<: *base
+        backend: iter_cnn
+        geometry: euclidean
+        use_omega: false
+
+    - tag: normalization_without_tangent
+      names: [kno_ablation]
+      kno_ablation_kwargs:
+        <<: *base
+        geometry: unprojected_retracted
+
+    - tag: euclidean_update
+      names: [kno_ablation]
+      kno_ablation_kwargs:
+        <<: *base
+        geometry: euclidean
+
+    - tag: tangent_without_normalization
+      names: [kno_ablation]
+      kno_ablation_kwargs:
+        <<: *base
+        geometry: projected_unretracted
+
+    - tag: with_omega
+      names: [kno_ablation]
+      kno_ablation_kwargs:
+        <<: *base
+        use_omega: true
+        omega_init_scale: 0.02
+
+train: &train
+  epochs: 500
+  optimizer:
+    name: adamw
+    lr: 0.001
+    weight_decay: 1.0e-05
+  scheduler:
+    name: warmup_cosine
+    warmup_epochs: 20
+    max_epochs: 500
+    eta_min: 1.0e-06
+  scheduler_step_on: epoch
+  train_loss:
+    name: lp
+    d: 2
+    p: 2
+  eval_losses:
+    l2:
+      name: lp
+      d: 2
+      p: 2
+  eval_interval: 1
+  log_interval: 50
+  tensorboard: true
+  save_best: val/l2
+  rebuild_model_each_train: true
+  max_grad_norm: 0.5
+  mixed_precision: false
+  resume: true
+
+run:
+  mode: grid_seeds
+  seeds: [0, 1, 2]
